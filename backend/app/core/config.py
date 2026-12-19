@@ -71,6 +71,52 @@ class Settings(BaseSettings):
     redis_url: SecretStr | None = None
     redis_connect_timeout_seconds: float = 1.0
 
+
+    # Authentication and identity security
+    jwt_secret: SecretStr | None = None
+    jwt_algorithm: Literal["HS256"] = "HS256"
+    jwt_access_token_expire_minutes: int = Field(
+        default=30,
+        ge=5,
+        le=1440,
+    )
+    # Local-only demo auth is tied to a pre-seeded synthetic Consumer. It must
+    # never create a User or Consumer and is unavailable in staging/production.
+    customer_demo_auth_enabled: bool = False
+    customer_demo_consumer_id: str | None = None
+    # Optional local-only password login for the one seeded synthetic customer.
+    customer_demo_login_email: str | None = None
+    customer_demo_login_password_hash: SecretStr | None = None
+
+    email_hmac_secret: SecretStr | None = None
+    email_encryption_key: SecretStr | None = None
+    # Versioned identity keyring configuration. IDs and revision have no defaults:
+    # a deployment must explicitly identify the keys it intends to use.
+    email_hmac_key_id: str | None = Field(default=None, min_length=1, max_length=32)
+    email_hmac_accepted_key_ids: str | None = None
+    # Non-secret release identifier and versioned refs JSON object. Secret
+    # material is resolved by a vendor-neutral versioned-secret adapter.
+    email_hmac_keyring_revision: str | None = None
+    email_hmac_keyring_version_refs: str | None = None
+    email_otp_digest_key_id: str = Field(default="v1", min_length=1, max_length=32)
+    email_otp_digest_secret: SecretStr | None = None
+    email_otp_payload_key_id: str = Field(default="v1", min_length=1, max_length=32)
+    email_otp_payload_encryption_key: SecretStr | None = None
+    email_otp_expiry_seconds: int = Field(default=300, ge=60, le=900)
+    email_otp_max_attempts: int = Field(default=5, ge=1, le=10)
+    email_otp_resend_cooldown_seconds: int = Field(default=60, ge=30, le=3600)
+    email_otp_requests_per_email_per_15m: int = Field(default=3, ge=1, le=100)
+    email_otp_requests_per_ip_per_15m: int = Field(default=20, ge=1, le=500)
+    email_otp_verifications_per_ip_per_15m: int = Field(default=30, ge=1, le=1000)
+    email_otp_outbox_max_retries: int = Field(default=8, ge=0, le=20)
+    email_otp_outbox_backoff_base_seconds: int = Field(default=5, ge=1, le=60)
+    email_otp_outbox_backoff_cap_seconds: int = Field(default=300, ge=30, le=3600)
+    email_otp_outbox_jitter_percent: int = Field(default=20, ge=0, le=50)
+    email_otp_outbox_lease_seconds: int = Field(default=60, ge=15, le=300)
+    email_otp_outbox_heartbeat_seconds: int = Field(default=20, ge=5, le=120)
+    email_otp_outbox_max_lease_seconds: int = Field(default=120, ge=30, le=600)
+    email_otp_provider_timeout_seconds: int = Field(default=15, ge=1, le=120)
+
     @computed_field
     @property
     def cors_origins_list(self) -> list[str]:

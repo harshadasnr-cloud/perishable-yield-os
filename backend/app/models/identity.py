@@ -1,4 +1,4 @@
-"""Identity and access models: User, Merchant, MerchantMembership, Store."""
+"""Identity and access models."""
 
 import uuid
 from datetime import datetime
@@ -8,21 +8,21 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     ForeignKey,
+    Index,
     Integer,
     JSON,
     Numeric,
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
-
+#from app.models.agent import AgentRun  # noqa: E402
 from app.database.base import Base
 from app.database.postgis import geography_point_column
-
-
 # ---------------------------------------------------------------------------
 # User
 # ---------------------------------------------------------------------------
@@ -46,6 +46,11 @@ class User(Base):
         String(64),
         nullable=False,
         comment="Salted HMAC-SHA256 of lowercase email. Never store plaintext.",
+    )
+    email_hmac_key_id: Mapped[str | None] = mapped_column(
+        String(32),
+        nullable=True,
+        comment="HMAC key version for email_hmac; null on legacy rows until verified backfill.",
     )
     email_encrypted: Mapped[str | None] = mapped_column(
         Text,
@@ -77,6 +82,12 @@ class User(Base):
         "MerchantMembership",
         back_populates="user",
         foreign_keys="MerchantMembership.user_id",
+    )
+    consumer: Mapped["Consumer | None"] = relationship(
+        "Consumer", back_populates="user", uselist=False, lazy="raise"
+    )
+    email_aliases: Mapped[list["UserEmailAlias"]] = relationship(
+        "UserEmailAlias", back_populates="user", cascade="all, delete-orphan", lazy="raise"
     )
 
     __table_args__ = (
@@ -167,11 +178,12 @@ class Merchant(Base):
     )
 
     __table_args__ = (
-        UniqueConstraint(
-            "gstin",
-            name="uq_merchants_gstin",
-            postgresql_where="gstin IS NOT NULL",
-        ),
+                Index(
+                    "uq_merchants_gstin",
+                    "gstin",
+                    unique=True,
+                    postgresql_where=text("gstin IS NOT NULL"),
+                ),
         CheckConstraint(
             f"kyb_status IN {_MERCHANT_KYB_STATUS_VALUES!r}".replace("[", "(").replace("]", ")"),
             name="kyb_status",
@@ -345,6 +357,6 @@ class Store(Base):
 
 
 # Deferred import to avoid circular references at module load time
-from app.models.agent import AgentRun  # noqa: E402
-from app.models.capacity import CapacityResource  # noqa: E402
-from app.models.offer import FlashOffer  # noqa: E402
+#from app.models.agent import AgentRun  # noqa: E402
+#from app.models.capacity import CapacityResource  # noqa: E402
+#from app.models.offer import FlashOffer  # noqa: E402

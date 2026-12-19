@@ -1,0 +1,69 @@
+{
+  "expo": {
+    "name": "KhaaliNahi",
+    "owner": "harshada11012001",
+    "slug": "khaalinahi",
+    "description": "Never Let Capacity Go Unused.",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "khaalinahi",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/images/icon.png"
+    },
+    "android": {
+      "package": "com.khaalinahi.customer",
+      "versionCode": 3,
+      "primaryColor": "#48216F",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF8F0",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      },
+      "permissions": [
+        "android.permission.INTERNET"
+      ],
+      "predictiveBackGestureEnabled": true
+    },
+    "web": {
+      "output": "server",
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow KhaaliNahi to use your location while you search for nearby offers. Your exact location is used for this search and is not saved."
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFF8F0",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 320,
+          "dark": {
+            "backgroundColor": "#48216F",
+            "image": "./assets/images/splash-icon-dark.png"
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "0767f971-c17b-449d-b6f0-7f9e46ba38ec"
+      }
+    }
+  }
+}

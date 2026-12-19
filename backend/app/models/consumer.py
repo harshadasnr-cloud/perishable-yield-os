@@ -7,6 +7,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     ForeignKey,
+    Index,
     Numeric,
     SmallInteger,
     String,
@@ -36,6 +37,11 @@ class Consumer(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid()
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL", name="fk_consumers_user_id_users"),
+        nullable=True,
     )
     pseudo_id: Mapped[str] = mapped_column(
         String(64),
@@ -94,10 +100,19 @@ class Consumer(Base):
     reservations: Mapped[list["Reservation"]] = relationship(  # type: ignore[name-defined]
         "Reservation", back_populates="consumer"
     )
+    user: Mapped["User | None"] = relationship(
+        "User", back_populates="consumer", lazy="raise"
+    )
 
     __table_args__ = (
         UniqueConstraint("pseudo_id", name="uq_consumers_pseudo_id"),
         UniqueConstraint("phone_hmac", name="uq_consumers_phone_hmac"),
+        Index(
+            "uq_consumers_user_id",
+            "user_id",
+            unique=True,
+            postgresql_where=(user_id.is_not(None)),
+        ),
         CheckConstraint(
             f"status IN {_CONSUMER_STATUS_VALUES!r}".replace("[", "(").replace("]", ")"),
             name="status",
@@ -162,4 +177,4 @@ class ConsumerConsent(Base):
 
 
 # Deferred imports to avoid circular references
-from app.models.reservation import Reservation  # noqa: E402
+#from app.models.reservation import Reservation  # noqa: E402

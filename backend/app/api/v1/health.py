@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
 
 from app.api.dependencies import get_app_settings, get_db_manager, get_redis_manager
@@ -70,7 +70,7 @@ async def health_live(
     response_model=ReadinessResponse,
     summary="Readiness probe",
     description=(
-        "Checks PostgreSQL connectivity and retrieves PostGIS version for readiness. "
+        "Checks PostgreSQL/PostGIS and email identity keyring startup validation. "
         "Redis is treated as strictly optional and never causes readiness failure."
     ),
     responses={
@@ -79,6 +79,7 @@ async def health_live(
     },
 )
 async def health_ready(
+    request: Request,
     settings: Settings = Depends(get_app_settings),
     db_manager: DatabaseManager = Depends(get_db_manager),
     redis_manager: OptionalRedisManager = Depends(get_redis_manager),
@@ -87,7 +88,15 @@ async def health_ready(
     db_status = await db_manager.check_health()
     redis_status = await redis_manager.check_health()
 
-    overall_ready = db_status.connected and db_status.postgis_available
+    keyring_validated = bool(
+        getattr(request.app.state, "identity_keyring_validated", False)
+    )
+    keyring_provider_configured = bool(
+        getattr(request.app.state, "identity_keyring_provider_configured", False)
+    )
+    overall_ready = (
+        db_status.connected and db_status.postgis_available and keyring_validated
+    )
     payload = ReadinessResponse(
         status="ready" if overall_ready else "degraded",
         service=settings.app_name,
@@ -112,6 +121,19 @@ async def health_ready(
                 status=redis_status.status,
                 optional=True,
                 detail=redis_status.detail,
+            ),
+            "identity_keyring": DependencyStatus(
+                configured=keyring_provider_configured,
+                connected=keyring_validated,
+                status="validated" if keyring_validated else (
+                    "not_validated" if keyring_provider_configured else "not_configured"
+                ),
+                optional=False,
+                detail=(
+                    "Email identity keyring validated."
+                    if keyring_validated
+                    else "Email identity keyring startup validation is incomplete."
+                ),
             ),
         },
     )

@@ -2,11 +2,48 @@
 
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
+import json
 import pytest
 
 from app.core.config import Settings
+from app.core.identity_email import EmailHmacKeyringManifest
 from app.database.session import DatabaseHealthStatus
 from app.main import create_app
+
+
+TEST_KEY = "synthetic-health-key-b-not-production"
+TEST_REFS = {"key-a": "health/key@101", "key-b": "health/key@202"}
+
+
+class SyntheticSecretProvider:
+    def resolve(self, immutable_reference: str) -> SecretStr | None:
+        values = {
+            TEST_REFS["key-a"]: SecretStr("synthetic-health-key-a-not-production"),
+            TEST_REFS["key-b"]: SecretStr(TEST_KEY),
+        }
+        return values.get(immutable_reference)
+
+
+class SyntheticManifestProvider:
+    def get_manifest(self) -> EmailHmacKeyringManifest:
+        return EmailHmacKeyringManifest(
+            revision="health-test-r1",
+            active_key_id="key-b",
+            accepted_key_ids=("key-a", "key-b"),
+            version_references=TEST_REFS,
+        )
+
+
+def keyring_test_settings(base: Settings) -> Settings:
+    return Settings(
+        _env_file=None,
+        app_env=base.app_env,
+        email_hmac_secret=SecretStr(TEST_KEY),
+        email_hmac_key_id="key-b",
+        email_hmac_accepted_key_ids="key-a,key-b",
+        email_hmac_keyring_revision="health-test-r1",
+        email_hmac_keyring_version_refs=json.dumps(TEST_REFS),
+    )
 
 
 @pytest.mark.asyncio
@@ -64,7 +101,11 @@ async def test_readiness_returns_200_when_db_connected_and_redis_disabled(
     monkeypatch: pytest.MonkeyPatch,
     test_settings: Settings,
 ) -> None:
-    app = create_app(settings=test_settings)
+    app = create_app(
+        settings=keyring_test_settings(test_settings),
+        secret_version_provider=SyntheticSecretProvider(),
+        keyring_manifest_provider=SyntheticManifestProvider(),
+    )
 
     async def fake_db_health() -> DatabaseHealthStatus:
         return DatabaseHealthStatus(
@@ -79,9 +120,10 @@ async def test_readiness_returns_200_when_db_connected_and_redis_disabled(
 
     monkeypatch.setattr(app.state.db_manager, "check_health", fake_db_health)
 
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://testserver") as client:
-        response = await client.get("/api/v1/health/ready")
+    async with app.router.lifespan_context(app):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://testserver") as client:
+            response = await client.get("/api/v1/health/ready")
 
     assert response.status_code == 200
     body = response.json()
@@ -92,6 +134,7 @@ async def test_readiness_returns_200_when_db_connected_and_redis_disabled(
     assert body["dependencies"]["database"]["postgis_version"] == "3.6.2"
     assert body["dependencies"]["database"]["target"] == "localhost:5432/perishable_yield_os"
     assert body["dependencies"]["redis"]["status"] == "disabled"
+    assert body["dependencies"]["identity_keyring"]["status"] == "validated"
 
 
 @pytest.mark.asyncio

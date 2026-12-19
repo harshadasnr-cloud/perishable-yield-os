@@ -1,0 +1,27 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "RELEASE_API_URL_REQUIRED": "true"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "environment": "production",
+      "env": {
+        "RELEASE_API_URL_REQUIRED": "true"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
+  }
+}

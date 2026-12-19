@@ -1,35 +1,24 @@
-"""ORM model registry — imports every model so Base.metadata is fully populated.
 
-Alembic's autogenerate and the application both rely on this module being
-imported before any metadata inspection or migration run.
-"""
+"""Central registry for all application database models."""
 
-from app.models.agent import AgentDecisionTrace, AgentRun
-from app.models.audit import AuditLog
-from app.models.capacity import CapacityAllocation, CapacityResource, CapacityWindow
+from app.models.identity import User, Merchant, MerchantMembership, Store
 from app.models.consumer import Consumer, ConsumerConsent
-from app.models.feedback import ConsumerFeedback
-from app.models.identity import Merchant, MerchantMembership, Store, User
+from app.models.capacity import CapacityResource, CapacityWindow, CapacityAllocation
 from app.models.offer import FlashOffer
-from app.models.payment import PaymentRefund, PaymentTransaction
 from app.models.reservation import Reservation
-
-__all__ = [
-    "User",
-    "Merchant",
-    "MerchantMembership",
-    "Store",
-    "Consumer",
-    "ConsumerConsent",
-    "CapacityResource",
-    "CapacityWindow",
-    "CapacityAllocation",
-    "FlashOffer",
-    "Reservation",
-    "PaymentTransaction",
-    "PaymentRefund",
-    "ConsumerFeedback",
-    "AgentRun",
-    "AgentDecisionTrace",
-    "AuditLog",
-]
+from app.models.payment import PaymentTransaction, PaymentRefund
+from app.models.movie import (
+    Movie, Cinema, MovieShowtime, MovieSeat, MovieBooking, MovieBookingSeat,
+    MovieSeatLock, MoviePayment, MovieRefund,
+)
+from app.models.agent import AgentRun, AgentDecisionTrace
+from app.models.audit import AuditLog
+from app.models.feedback import ConsumerFeedback
+from app.models.email_otp import (
+    UserEmailAlias,
+    AuthEmailOtpChallenge,
+    AuthEmailOutbox,
+    AuthEmailOtpActiveEmailClaim,
+    AuthRateLimitEvent,
+)
+from app.models.push_device import ConsumerPushDevice
